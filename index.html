@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121417">
+<title>ERG Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#ride">ERG Trainer</a>
+  <nav class="tabs" aria-label="Bereiche">
+    <a href="#ride" data-view="ride">Fahren</a>
+    <a href="#workouts" data-view="workouts">Workouts</a>
+    <a href="#settings" data-view="settings">Einstellungen</a>
+  </nav>
+</header>
+
+<main>
+  <!-- RIDE -->
+  <section id="v-ride" class="view">
+    <div class="conn">
+      <span id="connDot" class="dot"></span>
+      <span id="connText">Trainer nicht verbunden</span>
+      <span class="grow"></span>
+      <button id="btnConnect" class="btn">Trainer verbinden</button>
+    </div>
+    <p id="bleWarn" class="warn" hidden></p>
+
+    <div class="ridehead">
+      <div>
+        <div class="muted small">Workout</div>
+        <h1 id="rideName">Kein Workout gewählt</h1>
+      </div>
+      <a href="#workouts" class="btn ghost">Wechseln</a>
+    </div>
+
+    <div class="fig profile"><svg id="rideChart" aria-label="Workout-Profil"></svg></div>
+
+    <div class="metrics">
+      <div class="m big"><span class="lab">Leistung</span><span class="val"><b id="mPower">–</b><i>W</i></span></div>
+      <div class="m big"><span class="lab">Ziel (ERG)</span><span class="val tgt"><b id="mTarget">–</b><i>W</i></span></div>
+      <div class="m"><span class="lab">Trittfrequenz</span><span class="val"><b id="mCad">–</b><i>U/min</i></span></div>
+      <div class="m"><span class="lab">Puls</span><span class="val"><b id="mHr">–</b><i>bpm</i></span></div>
+      <div class="m"><span class="lab">Abschnitt noch</span><span class="val"><b id="mStep">–</b></span><span id="mStepName" class="sub"></span></div>
+      <div class="m"><span class="lab">Gesamt noch</span><span class="val"><b id="mTotal">–</b></span><span id="mElapsed" class="sub"></span></div>
+    </div>
+    <p id="nextUp" class="next"></p>
+
+    <div class="controls">
+      <button id="btnBack" class="btn ghost" title="Zum Abschnittsanfang">⟲ Zurück</button>
+      <button id="btnPlay" class="btn primary play">Start</button>
+      <button id="btnSkip" class="btn ghost" title="Nächster Abschnitt">Weiter ⟶</button>
+    </div>
+    <div class="controls slim">
+      <button id="btnMinus" class="btn ghost">− 5 %</button>
+      <span class="intens">Intensität <b id="mIntensity">100 %</b></span>
+      <button id="btnPlus" class="btn ghost">+ 5 %</button>
+      <button id="btnStop" class="btn ghost danger">Beenden</button>
+    </div>
+
+    <div id="summary" class="card summary" hidden></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="v-workouts" class="view" hidden>
+    <div class="row between">
+      <h1>Workouts</h1>
+      <div class="row gap">
+        <button id="btnImport" class="btn ghost">Importieren</button>
+        <button id="btnNew" class="btn primary">Neues Workout</button>
+      </div>
+    </div>
+    <div id="importBox" class="card" hidden>
+      <p class="small muted">Workout-JSON einfügen oder Datei wählen (.json aus dieser App).</p>
+      <textarea id="importText" rows="5" spellcheck="false"></textarea>
+      <div class="row gap"><input type="file" id="importFile" accept=".json,application/json"><span class="grow"></span>
+        <button id="btnImportGo" class="btn primary">Übernehmen</button></div>
+      <p id="importErr" class="warn" hidden></p>
+    </div>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="v-edit" class="view" hidden>
+    <div class="row between">
+      <h1>Workout bearbeiten</h1>
+      <div class="row gap">
+        <a href="#workouts" class="btn ghost">Abbrechen</a>
+        <button id="btnSave" class="btn primary">Speichern</button>
+      </div>
+    </div>
+    <div class="form">
+      <label>Name <input id="eName" type="text" maxlength="60"></label>
+      <div class="seg" role="group" aria-label="Einheit">
+        <button data-unit="ftp" class="on">% FTP</button><button data-unit="watts">Watt</button>
+      </div>
+    </div>
+    <div class="fig profile"><svg id="editChart" aria-label="Vorschau"></svg></div>
+    <p id="eStats" class="muted small"></p>
+    <div id="steps"></div>
+    <div class="row gap wrap">
+      <button class="btn ghost" data-add="steady">+ Konstant</button>
+      <button class="btn ghost" data-add="ramp">+ Rampe</button>
+      <button class="btn ghost" data-add="repeat">+ Intervall-Block</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" class="view" hidden>
+    <h1>Einstellungen</h1>
+    <div class="form">
+      <label>FTP (Watt) <input id="sFtp" type="number" inputmode="numeric" min="50" max="600"></label>
+      <label class="check"><input id="sBeep" type="checkbox"> Signalton vor jedem Abschnittswechsel</label>
+    </div>
+    <h2>Pulsgurt</h2>
+    <p class="small muted">Optional. Falls dein Gurt schon über die Bluetooth-Bridge des Victory läuft, kommt der Puls auch so an.</p>
+    <div class="row gap"><button id="btnHr" class="btn ghost">Pulsgurt verbinden</button><span id="hrText" class="muted small"></span></div>
+    <h2>Ohne Trainer ausprobieren</h2>
+    <div class="row gap"><button id="btnSim" class="btn ghost">Simulator verbinden</button></div>
+    <h2>Protokoll</h2>
+    <pre id="log" class="log"></pre>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
