@@ -103,3 +103,7 @@ textarea{width:100%;font-family:ui-monospace,monospace;font-size:14px}
 
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#121417;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:9;max-width:90vw}
 @media (max-width:460px){.tabs a{padding:10px 5px;font-size:14px}.brand{font-size:0}.brand::before{width:14px;height:14px;margin:0}}
+.item.plan{box-shadow:inset 3px 0 0 var(--acc)}
+.item .tag{display:inline-block;font:600 12px/1 var(--num);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);vertical-align:3px}
+.item .tag.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.item .note{margin:0;font-size:14px}

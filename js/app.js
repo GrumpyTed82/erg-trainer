@@ -239,8 +239,9 @@ function stats(w) {
 }
 function renderList() {
   $('list').innerHTML = workouts.map((w) => { const s = stats(w);
-    return `<li class="item" data-id="${esc(w.id)}"><div class="row between"><h3>${esc(w.name)}</h3>
-      <span class="meta">${fmt(s.total)} · TSS ${s.tss} · IF ${s.if.toFixed(2)}</span></div>
+    const today = w.plan && w.plan.date === isoDay();
+    return `<li class="item${w.plan ? ' plan' : ''}" data-id="${esc(w.id)}"><div class="row between"><h3>${w.plan ? `<span class="tag${today ? ' on' : ''}">${today ? 'Heute' : 'Plan'}</span> ` : ''}${esc(w.name)}</h3>
+      <span class="meta">${fmt(s.total)} · TSS ${s.tss} · IF ${s.if.toFixed(2)}</span></div>${w.plan?.note ? `<p class="muted note">${esc(w.plan.note)}</p>` : ''}
       <div class="fig mini"><svg></svg></div>
       <div class="acts"><button class="btn primary sm" data-a="ride">Fahren</button><button class="btn ghost sm" data-a="edit">Bearbeiten</button>
       <button class="btn ghost sm" data-a="dup">Duplizieren</button><button class="btn ghost sm" data-a="export">Exportieren</button><button class="btn ghost sm" data-a="garmin">Für Garmin (FIT)</button>
@@ -257,6 +258,7 @@ $('list').onclick = async (e) => {
   if (a === 'edit') openEditor(structuredClone(w));
   if (a === 'dup') { const c = structuredClone(w); c.id = W.newId(); c.name += ' (Kopie)'; workouts.splice(workouts.indexOf(w) + 1, 0, c); saveAll(); renderList(); }
   if (a === 'del') { if (delArm !== id) { delArm = id; renderList(); setTimeout(() => { if (delArm === id) { delArm = null; renderList(); } }, 3000); return; }
+    if (w.plan) store.set('planDismissed', { ...store.get('planDismissed', {}), [w.id]: w.plan.rev });
     workouts = workouts.filter((x) => x !== w); delArm = null; saveAll(); renderList(); toast('Gelöscht'); }
   if (a === 'garmin') {
     try { const bytes = encodeWorkout(w); const name = w.name.replace(/[^\w\-]+/g, '_') + '.fit';
@@ -462,4 +464,35 @@ $('restoreFile').onchange = async (e) => {
 backupInfo();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---- training plan (plan.json, written by the Comeback Coach) -------------
+// Plan workouts carry plan: { date, rev, note }. New ones are added, newer revisions replace older ones,
+// deleted ones stay deleted, plan workouts older than 14 days are removed.
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+async function syncPlan() {
+  let plan;
+  try { const r = await fetch('plan.json', { cache: 'no-store' }); if (!r.ok) return; plan = await r.json(); } catch { return; }
+  if (!plan || plan.format !== 'erg-plan' || !Array.isArray(plan.workouts)) return;
+  const today = isoDay(), cutoff = isoDay(new Date(Date.now() - 14 * 864e5));
+  const dismissed = store.get('planDismissed', {});
+  let added = 0, updated = 0;
+  for (const raw of plan.workouts) {
+    if (!raw || !raw.id || !raw.date || raw.date < cutoff || dismissed[raw.id] >= (raw.rev || 1)) continue;
+    let w; try { w = W.validate(raw); } catch { continue; }
+    w.id = raw.id; w.plan = { date: raw.date, rev: raw.rev || 1, note: String(raw.note || '') };
+    const i = workouts.findIndex((x) => x.id === w.id);
+    if (i < 0) { workouts.push(w); added++; }
+    else if ((workouts[i].plan?.rev || 0) < w.plan.rev) { workouts[i] = w; updated++; }
+  }
+  const before = workouts.length;
+  workouts = workouts.filter((x) => !x.plan || x.plan.date >= cutoff || x.id === currentId);
+  // plan workouts first, by date; own workouts keep their order below
+  workouts.sort((a, b) => (a.plan ? 0 : 1) - (b.plan ? 0 : 1) || (a.plan && b.plan ? a.plan.date.localeCompare(b.plan.date) : 0));
+  // today's planned ride becomes the selected workout once per day
+  const todays = workouts.find((x) => x.plan?.date === today);
+  if (todays && store.get('planPicked') !== today && player?.state !== 'running') { currentId = todays.id; store.set('planPicked', today); loadRide(); }
+  if (added || updated || before !== workouts.length || todays) { saveAll(); if (location.hash === '#workouts') renderList(); }
+  if (added || updated) { toast(`Trainingsplan: ${added} neu${updated ? `, ${updated} aktualisiert` : ''}`); log(`Plan ${plan.week || ''}: ${added} neu, ${updated} aktualisiert`); }
+}
+
 loadRide(); route(); log('App bereit');
+syncPlan();
