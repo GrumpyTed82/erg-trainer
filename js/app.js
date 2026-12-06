@@ -43,6 +43,7 @@ function route() {
   if (v === 'ride') drawRide();
   if (v === 'edit') renderEditor();
   if (v === 'history') renderHistory();
+  if (v === 'settings') backupInfo();
 }
 addEventListener('hashchange', route);
 
@@ -426,6 +427,39 @@ $('btnSave').onclick = () => {
 $('sFtp').value = settings.ftp; $('sBeep').checked = settings.beep;
 $('sFtp').onchange = (e) => { const v = Math.round(Number(e.target.value)); if (v >= 50 && v <= 600) { settings.ftp = v; saveAll(); if (player?.state !== 'running') loadRide(); toast(`FTP ${v} W gespeichert`); } else e.target.value = settings.ftp; };
 $('sBeep').onchange = (e) => { settings.beep = e.target.checked; saveAll(); };
+
+// ---- backup -------------------------------------------------------------
+function backupFile() {
+  const data = { format: 'erg-backup', version: 1, exportedAt: new Date().toISOString(), settings, current: currentId, workouts, rides: store.get('rides', []) };
+  const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+  return new File([JSON.stringify(data)], `erg-trainer-sicherung_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`, { type: 'application/json' });
+}
+function backupInfo() {
+  const last = store.get('lastBackup', null);
+  $('backupInfo').textContent = `${workouts.length} Workouts, ${store.get('rides', []).length} Fahrten gespeichert. ` + (last ? `Letzte Sicherung: ${new Date(last).toLocaleDateString('de-DE')}.` : 'Noch keine Sicherung gemacht.');
+}
+$('btnBackup').onclick = () => { download(backupFile()); store.set('lastBackup', Date.now()); backupInfo(); };
+if (canShare) { $('btnBackupShare').hidden = false; $('btnBackupShare').onclick = async () => { await share(backupFile()); store.set('lastBackup', Date.now()); backupInfo(); }; }
+$('restoreFile').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.format !== 'erg-backup') throw new Error('Das ist keine Sicherung dieser App.');
+    // merge: entries from the backup are added, same id = version from the backup wins
+    let nw = 0, nr = 0;
+    for (const raw of d.workouts || []) {
+      try { const w = W.validate(raw); const i = workouts.findIndex((x) => x.id === w.id); if (i >= 0) workouts[i] = w; else { workouts.push(w); nw++; } } catch { /* skip broken */ }
+    }
+    const rides = store.get('rides', []);
+    for (const r of d.rides || []) if (r && r.id && Array.isArray(r.s) && !rides.some((x) => x.id === r.id)) { rides.push(r); nr++; }
+    rides.sort((a, b) => b.startedAt - a.startedAt);
+    store.set('rides', rides.slice(0, 30));
+    if (d.settings && Number(d.settings.ftp) >= 50) { Object.assign(settings, { ftp: Math.round(d.settings.ftp), beep: d.settings.beep !== false }); $('sFtp').value = settings.ftp; $('sBeep').checked = settings.beep; }
+    saveAll(); if (player?.state !== 'running') loadRide(); backupInfo();
+    toast(`Sicherung geladen: ${nw} neue Workouts, ${nr} neue Fahrten`); log(`Sicherung geladen (${f.name})`);
+  } catch (err) { toast(err instanceof SyntaxError ? 'Die Datei ist beschädigt oder kein JSON.' : err.message); }
+};
+backupInfo();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 loadRide(); route(); log('App bereit');

@@ -132,6 +132,11 @@
     <div class="row gap"><button id="btnHr" class="btn ghost">Pulsgurt verbinden</button><span id="hrText" class="muted small"></span></div>
     <h2>Ohne Trainer ausprobieren</h2>
     <div class="row gap"><button id="btnSim" class="btn ghost">Simulator verbinden</button></div>
+    <h2>Datensicherung</h2>
+    <p class="small muted">Workouts, Einstellungen und Verlauf liegen nur in Chrome auf diesem Gerät. Sichere sie ab und zu als Datei (z. B. in Google Drive), damit nichts verloren geht, wenn Chrome-Daten gelöscht werden oder du das Handy wechselst.</p>
+    <div class="row gap wrap"><button id="btnBackup" class="btn primary">Sicherung speichern</button><button id="btnBackupShare" class="btn ghost" hidden>Sicherung teilen …</button>
+      <label class="btn ghost" for="restoreFile" style="flex-direction:row">Sicherung laden<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></div>
+    <p id="backupInfo" class="small muted"></p>
     <h2>Protokoll</h2>
     <pre id="log" class="log"></pre>
   </section>
