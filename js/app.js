@@ -1,6 +1,7 @@
 // UI glue. Everything protocol- or format-related lives in ftms.js / workout.js / player.js.
 import * as W from './workout.js';
 import { Player } from './player.js';
+import { encodeActivity, encodeWorkout } from './fit.js';
 import { WebFtmsTrainer, WebHeartRate, SimTrainer, webBluetoothSupport } from './ble-web.js';
 
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,7 @@ let toastT;
 function toast(text) { const el = $('toast'); el.textContent = text; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 3500); }
 
 // ---- routing ------------------------------------------------------------
-const VIEWS = ['ride', 'workouts', 'edit', 'settings'];
+const VIEWS = ['ride', 'workouts', 'edit', 'history', 'settings'];
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS.includes(v)) v = 'ride';
@@ -41,6 +42,7 @@ function route() {
   if (v === 'workouts') renderList();
   if (v === 'ride') drawRide();
   if (v === 'edit') renderEditor();
+  if (v === 'history') renderHistory();
 }
 addEventListener('hashchange', route);
 
@@ -74,7 +76,7 @@ function drawProfile(svg, segs, { elapsed = null, samples = null, labels = true 
 
 // ---- trainer ------------------------------------------------------------
 let trainer = null, hrDev = null;
-const live = { power: null, cadence: null, heartRate: null, at: 0 };
+const live = { power: null, cadence: null, heartRate: null, speed: null, at: 0 };
 function bindTrainer(t) {
   t.on('state', ({ state, name }) => {
     const dot = $('connDot');
@@ -89,6 +91,7 @@ function bindTrainer(t) {
   t.on('data', (d) => {
     if (d.power != null) live.power = d.power;
     if (d.cadence != null) live.cadence = d.cadence;
+    if (d.speed != null) live.speed = d.speed;
     if (d.heartRate != null && d.heartRate > 0 && !hrDev) live.heartRate = d.heartRate;
     live.at = Date.now(); paintLive();
   });
@@ -189,11 +192,16 @@ function finish() {
   const s = W.summarize(player.samples);
   const tss = s.seconds ? Math.round((s.seconds * s.np * (s.np / settings.ftp)) / (settings.ftp * 3600) * 100) : 0;
   const el = $('summary');
+  if (!s.seconds) { el.hidden = true; return; }
+  const ride = saveRide({ name: current()?.name || 'Workout', ftp: settings.ftp, samples: player.samples,
+    summary: { ...s, tss, if: Math.round(s.np / settings.ftp * 1000) / 1000 } });
   el.innerHTML = `<h2>Geschafft: ${esc(current()?.name || '')}</h2><div class="sgrid">
     <div>${fmt(s.seconds)}<span>Dauer</span></div><div>${s.avgPower} W<span>Ø Leistung</span></div>
     <div>${s.np} W<span>Normalized Power</span></div><div>${s.kj} kJ<span>Arbeit</span></div>
     <div>${s.avgCadence || '–'}<span>Ø Trittfrequenz</span></div><div>${s.avgHeartRate || '–'}<span>Ø Puls</span></div>
-    <div>${tss}<span>TSS (geschätzt)</span></div></div>`;
+    <div>${tss}<span>TSS (geschätzt)</span></div></div>
+    <div class="row gap wrap" style="margin-top:14px"><button class="btn primary" data-fit="${ride.id}">FIT für Garmin Connect</button>${canShare ? `<button class="btn ghost" data-share="${ride.id}">Teilen …</button>` : ''}</div>
+    <p class="small muted">Hochladen: connect.garmin.com → Symbol „Importieren“ → „Daten importieren“. Die Fahrt bleibt auch im Verlauf gespeichert.</p>`;
   el.hidden = false; log(`Workout beendet: ${s.avgPower} W Ø, ${fmt(s.seconds)}`); beep(520, 400);
 }
 
@@ -234,7 +242,7 @@ function renderList() {
       <span class="meta">${fmt(s.total)} · TSS ${s.tss} · IF ${s.if.toFixed(2)}</span></div>
       <div class="fig mini"><svg></svg></div>
       <div class="acts"><button class="btn primary sm" data-a="ride">Fahren</button><button class="btn ghost sm" data-a="edit">Bearbeiten</button>
-      <button class="btn ghost sm" data-a="dup">Duplizieren</button><button class="btn ghost sm" data-a="export">Exportieren</button>
+      <button class="btn ghost sm" data-a="dup">Duplizieren</button><button class="btn ghost sm" data-a="export">Exportieren</button><button class="btn ghost sm" data-a="garmin">Für Garmin (FIT)</button>
       <button class="btn ghost sm danger" data-a="del">${delArm === w.id ? 'Wirklich löschen?' : 'Löschen'}</button></div></li>`; }).join('')
     || '<li class="muted">Noch keine Workouts. Leg mit „Neues Workout“ los.</li>';
   $('list').querySelectorAll('.item').forEach((li) => { const w = workouts.find((x) => x.id === li.dataset.id);
@@ -249,6 +257,13 @@ $('list').onclick = async (e) => {
   if (a === 'dup') { const c = structuredClone(w); c.id = W.newId(); c.name += ' (Kopie)'; workouts.splice(workouts.indexOf(w) + 1, 0, c); saveAll(); renderList(); }
   if (a === 'del') { if (delArm !== id) { delArm = id; renderList(); setTimeout(() => { if (delArm === id) { delArm = null; renderList(); } }, 3000); return; }
     workouts = workouts.filter((x) => x !== w); delArm = null; saveAll(); renderList(); toast('Gelöscht'); }
+  if (a === 'garmin') {
+    try { const bytes = encodeWorkout(w); const name = w.name.replace(/[^\w\-]+/g, '_') + '.fit';
+      const file = new File([bytes], name, { type: 'application/vnd.ant.fit' });
+      download(file); setTimeout(() => toast('Für den Edge: Datei per USB in den Ordner Garmin/NewFiles kopieren'), 2500); }
+    catch (err) { toast(err.message); }
+    return;
+  }
   if (a === 'export') {
     const json = JSON.stringify(w, null, 2);
     try {
@@ -266,6 +281,59 @@ $('btnImportGo').onclick = () => {
     workouts.unshift(w); saveAll(); $('importBox').hidden = true; $('importText').value = ''; $('importErr').hidden = true; renderList(); toast('Importiert'); }
   catch (err) { $('importErr').textContent = err instanceof SyntaxError ? 'Das ist kein gültiges JSON.' : err.message; $('importErr').hidden = false; }
 };
+
+// ---- rides / FIT export -------------------------------------------------
+const canShare = !!(navigator.canShare && (() => { try { return navigator.canShare({ files: [new File(['x'], 'x.fit')] }); } catch { return false; } })());
+// compact storage: samples as [secondsSinceStart, power, cadence, hr, speed*10, seg]
+function saveRide({ name, ftp, samples, summary }) {
+  const startedAt = samples[0].ts - 1000;
+  const ride = { id: 'r' + startedAt, startedAt, name, ftp, summary,
+    s: samples.map((x) => [Math.round((x.ts - startedAt) / 1000), x.power, Math.round(x.cadence || 0), x.heartRate || 0, x.speed == null ? -1 : Math.round(x.speed * 10), x.seg]) };
+  let rides = store.get('rides', []);
+  rides.unshift(ride); rides = rides.slice(0, 30);
+  while (rides.length) { try { localStorage.setItem('erg.rides', JSON.stringify(rides)); break; } catch { rides.pop(); } }
+  return ride;
+}
+const rideById = (id) => store.get('rides', []).find((r) => r.id === id);
+function rideFile(r) {
+  const samples = r.s.map(([t, power, cadence, heartRate, sp, seg]) => ({ ts: r.startedAt + t * 1000, power, cadence, heartRate, speed: sp < 0 ? null : sp / 10, seg }));
+  const bytes = encodeActivity({ samples, ftp: r.ftp, name: r.name, summary: r.summary });
+  const d = new Date(r.startedAt), pad = (n) => String(n).padStart(2, '0');
+  const fname = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}_${r.name.replace(/[^\w\-]+/g, '_')}.fit`;
+  return new File([bytes], fname, { type: 'application/vnd.ant.fit' });
+}
+function download(file) {
+  try {
+    const url = URL.createObjectURL(file);
+    const a = Object.assign(document.createElement('a'), { href: url, download: file.name });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`${file.name} gespeichert (Downloads)`);
+  } catch (e) { toast('Download nicht möglich: ' + e.message); }
+}
+async function share(file) {
+  try { await navigator.share({ files: [file], title: file.name }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Teilen nicht möglich: ' + e.message); }
+}
+document.addEventListener('click', (e) => {
+  const f = e.target.closest('[data-fit],[data-share],[data-delride]'); if (!f) return;
+  if (f.dataset.delride) {
+    const id = f.dataset.delride;
+    if (f.dataset.armed !== '1') { f.dataset.armed = '1'; f.textContent = 'Wirklich?'; setTimeout(() => { f.dataset.armed = ''; f.textContent = 'Löschen'; }, 3000); return; }
+    store.set('rides', store.get('rides', []).filter((r) => r.id !== id)); renderHistory(); return;
+  }
+  const r = rideById(f.dataset.fit || f.dataset.share); if (!r) { toast('Fahrt nicht gefunden'); return; }
+  try { const file = rideFile(r); if (f.dataset.share) share(file); else download(file); }
+  catch (err) { toast(err.message); log('FIT-Fehler: ' + err.message); }
+});
+function renderHistory() {
+  const rides = store.get('rides', []);
+  $('rides').innerHTML = rides.map((r) => { const s = r.summary || {}; const d = new Date(r.startedAt);
+    return `<li class="item"><div class="row between"><h3>${esc(r.name)}</h3><span class="meta">${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span></div>
+      <div class="meta">${fmt(s.seconds || 0)} · Ø ${s.avgPower ?? '–'} W · NP ${s.np ?? '–'} W · ${s.kj ?? '–'} kJ · TSS ${s.tss ?? '–'}${s.avgHeartRate ? ` · Ø ${s.avgHeartRate} bpm` : ''}</div>
+      <div class="acts"><button class="btn primary sm" data-fit="${esc(r.id)}">FIT herunterladen</button>${canShare ? `<button class="btn ghost sm" data-share="${esc(r.id)}">Teilen …</button>` : ''}
+      <button class="btn ghost sm danger" data-delride="${esc(r.id)}">Löschen</button></div></li>`; }).join('')
+    || '<li class="muted">Noch keine Fahrten. Nach jedem Workout landet die Fahrt hier und kann als FIT-Datei zu Garmin Connect.</li>';
+}
 
 // ---- editor -------------------------------------------------------------
 let draft = null;

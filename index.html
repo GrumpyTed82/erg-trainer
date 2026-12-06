@@ -18,6 +18,7 @@
   <nav class="tabs" aria-label="Bereiche">
     <a href="#ride" data-view="ride">Fahren</a>
     <a href="#workouts" data-view="workouts">Workouts</a>
+    <a href="#history" data-view="history">Verlauf</a>
     <a href="#settings" data-view="settings">Einstellungen</a>
   </nav>
 </header>
@@ -110,6 +111,13 @@
       <button class="btn ghost" data-add="ramp">+ Rampe</button>
       <button class="btn ghost" data-add="repeat">+ Intervall-Block</button>
     </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="v-history" class="view" hidden>
+    <h1>Verlauf</h1>
+    <p class="small muted">Deine letzten 30 Fahrten. „FIT herunterladen“ erzeugt eine Datei, die du bei Garmin Connect hochladen kannst (connect.garmin.com → Importieren → Daten importieren). Strava nimmt dieselbe Datei.</p>
+    <ul id="rides" class="list"></ul>
   </section>
 
   <!-- SETTINGS -->

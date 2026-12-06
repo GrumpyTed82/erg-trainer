@@ -32,3 +32,13 @@ p.adjust(0.05); assert.equal(p.ergTarget(), 189); p.pause(); assert.equal(p.ergT
 p.start(); p.skip(); assert.equal(p.segment().label, 'Erholung'); p.back(); assert.equal(p.segment().label, 'Sweet Spot'); 
 p.elapsed = W.totalDuration(segs) - 1; const r = p.tick(2); assert.equal(r.done, true);
 console.log('alle Tests ok');
+// FIT: file CRC over whole file incl. trailing CRC must be 0
+import { encodeActivity, encodeWorkout, crc16 } from '../js/fit.js';
+{
+  const t0 = Date.UTC(2026, 11, 6, 7);
+  const samples = Array.from({ length: 120 }, (_, i) => ({ ts: t0 + (i + 1) * 1000, power: 200, cadence: 90, heartRate: 140, speed: 30, seg: i < 60 ? 0 : 1 }));
+  const a = encodeActivity({ samples, ftp: 250, summary: { np: 200, tss: 3, if: 0.8 } });
+  assert.equal(String.fromCharCode(...a.subarray(8, 12)), '.FIT'); assert.equal(crc16(a), 0);
+  assert.equal(crc16(encodeWorkout(W.SAMPLES[1])), 0);
+  console.log('FIT ok');
+}

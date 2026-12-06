@@ -78,3 +78,15 @@ uint16 Flags, danach Felder in dieser Reihenfolge, nur wenn das Bit gesetzt ist:
 - Zielwatt zum Zeitpunkt t: Abschnitt suchen, bei Rampen linear interpolieren, mit Intensität (50–150 %) multiplizieren, auf den Leistungsbereich des Trainers begrenzen.
 
 Tests: `node test/run.mjs`
+
+## Garmin / FIT (`js/fit.js`)
+
+Eigener, abhängigkeitsfreier FIT-Encoder (Protokoll 2.0, Little Endian, CRC-16 nach FIT-SDK). Geprüft mit dem offiziellen `@garmin/fitsdk`-Decoder (Integrität ok, alle Nachrichten lesbar).
+
+**Fahrt (`encodeActivity`)**, Dateityp 4 (activity), Hersteller 255 (development):
+file_id → event (timer start) → record je Sekunde (Leistung, Kadenz, Puls, Speed, Distanz aus Speed integriert) → event (stop_all) → lap je Workout-Abschnitt → session (sport cycling, sub_sport indoor_cycling, Ø/max, NP, TSS, IF, FTP, Arbeit) → activity.
+Upload: connect.garmin.com → Importieren → Daten importieren. Strava/TrainingPeaks nehmen dieselbe Datei.
+
+**Workout (`encodeWorkout`)**, Dateityp 5 (workout): workout + workout_step. Leistungsziel als custom range: 0–1000 = % FTP (Gerät nutzt seine eigene FTP), >1000 = Watt + 1000. Rampen werden in 1-Minuten-Stufen zerlegt, Intervall-Blöcke als `repeat_until_steps_cmplt`. Auf den Edge per USB nach `Garmin/NewFiles`.
+
+Fahrten werden lokal gespeichert (letzte 30, kompakt als `[s, W, rpm, bpm, km/h×10, Abschnitt]`).

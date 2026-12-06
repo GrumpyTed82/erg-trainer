@@ -29,11 +29,16 @@ export class Player {
   }
 
   /** advance by dt seconds; record the live sample. Returns {target, index, stepChanged, done} */
-  tick(dt, live = {}) {
+  tick(dt, live = {}, now = Date.now()) {
     if (this.state === 'running') {
+      const before = Math.floor(this.elapsed);
       this.elapsed = Math.min(this.total, this.elapsed + dt);
-      this.samples.push({ t: this.elapsed, power: live.power || 0, cadence: live.cadence || 0,
-        heartRate: live.heartRate || 0, target: this.currentTarget() });
+      // one sample per full second of workout time (1 Hz, for stats and FIT export)
+      if (Math.floor(this.elapsed) > before) {
+        this.samples.push({ t: this.elapsed, ts: now, power: live.power || 0, cadence: live.cadence || 0,
+          heartRate: live.heartRate || 0, speed: live.speed ?? null, target: this.currentTarget(),
+          seg: segmentIndexAt(this.segs, Math.max(0, this.elapsed - 0.5)) });
+      }
       if (this.elapsed >= this.total) this.state = 'done';
     }
     const index = segmentIndexAt(this.segs, this.elapsed);
