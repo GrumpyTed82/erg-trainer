@@ -1,46 +1,146 @@
 {
-  "format": "erg-plan",
-  "version": 1,
-  "source": "Comeback Coach – Wochenplan",
-  "week": "2026-W50",
-  "updated": "2026-12-06",
-  "workouts": [
+ "format": "erg-plan",
+ "version": 1,
+ "source": "Comeback Coach – Wochenplan",
+ "week": "2026-W50",
+ "covers": [
+  "2026-11-30",
+  "2026-12-13"
+ ],
+ "updated": "2026-12-06T20:01:52",
+ "workouts": [
+  {
+   "id": "plan-2026-12-07",
+   "date": "2026-12-07",
+   "rev": 20261206174129,
+   "name": "Mo 07.12. · 35 min Grundlage",
+   "note": "Z1–Z2, 60–75 W ERG, Puls < 130",
+   "unit": "watts",
+   "steps": [
     {
-      "id": "plan-2026-12-07", "date": "2026-12-07", "rev": 1,
-      "name": "Mo 07.12. · Grundlage 35 min",
-      "note": "85–95 rpm. Puls über 130: Intensität −5 W. Danach 10 min Mobility.",
-      "unit": "watts",
-      "steps": [
-        { "type": "steady", "duration": 300, "power": 60, "label": "Einfahren" },
-        { "type": "steady", "duration": 1500, "power": 75, "label": "Grundlage" },
-        { "type": "steady", "duration": 300, "power": 60, "label": "Ausfahren" }
-      ]
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Einfahren"
     },
     {
-      "id": "plan-2026-12-09", "date": "2026-12-09", "rev": 1,
-      "name": "Mi 09.12. · Grundlage 45 min",
-      "note": "85–95 rpm, sitzend. Puls länger als 2 min über 130: −5 W. Du solltest normal sprechen können.",
-      "unit": "watts",
-      "steps": [
-        { "type": "steady", "duration": 480, "power": 65, "label": "Einfahren" },
-        { "type": "steady", "duration": 1920, "power": 80, "label": "Grundlage" },
-        { "type": "steady", "duration": 300, "power": 60, "label": "Ausfahren" }
-      ]
+     "type": "steady",
+     "duration": 1500,
+     "power": 75,
+     "label": "Grundlage"
     },
     {
-      "id": "plan-2026-12-12", "date": "2026-12-12", "rev": 1,
-      "name": "Sa 12.12. · Grundlage + 4 × 1 min zügig",
-      "note": "Sitzend, 90 rpm, nicht pressen. Leiste zieht oder Puls über 145: Intervalle auf 95 W oder weglassen.",
-      "unit": "watts",
-      "steps": [
-        { "type": "ramp", "duration": 600, "from": 65, "to": 75, "label": "Einfahren" },
-        { "type": "repeat", "count": 4, "steps": [
-          { "type": "steady", "duration": 60, "power": 110, "label": "Zügig" },
-          { "type": "steady", "duration": 180, "power": 70, "label": "Locker" }
-        ] },
-        { "type": "steady", "duration": 840, "power": 80, "label": "Grundlage" },
-        { "type": "steady", "duration": 300, "power": 60, "label": "Ausfahren" }
-      ]
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
     }
-  ]
+   ]
+  },
+  {
+   "id": "plan-2026-12-09",
+   "date": "2026-12-09",
+   "rev": 20261206174129,
+   "name": "Mi 09.12. · 45 min Grundlage",
+   "note": "Z2, 65–80 W ERG, Puls ≤ 130 (max. 137)",
+   "unit": "watts",
+   "steps": [
+    {
+     "type": "steady",
+     "duration": 480,
+     "power": 65,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 1920,
+     "power": 80,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
+    }
+   ]
+  },
+  {
+   "id": "plan-2026-12-12",
+   "date": "2026-12-12",
+   "rev": 20261206174129,
+   "name": "Sa 12.12. · 45 min Z2 mit 4 × 1 min zügig",
+   "note": "Z2 65–80 W, Intervalle 110 W, Puls ≤ 130 bzw. < 145 in den Intervallen",
+   "unit": "watts",
+   "steps": [
+    {
+     "type": "ramp",
+     "duration": 600,
+     "from": 65,
+     "to": 75,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 110,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 70,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 110,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 70,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 110,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 70,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 110,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 70,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 840,
+     "power": 80,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
+    }
+   ]
+  }
+ ]
 }
