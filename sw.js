@@ -1,5 +1,5 @@
 // Offline cache: app shell, network-first so updates arrive when online.
-const CACHE = 'erg-v4';
+const CACHE = 'erg-v5';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/ftms.js', 'js/workout.js', 'js/player.js', 'js/ble-web.js', 'js/fit.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'plan.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -466,7 +466,7 @@ backupInfo();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // ---- training plan (plan.json, written by the Comeback Coach) -------------
 // Plan workouts carry plan: { date, rev, note }. New ones are added, newer revisions replace older ones,
-// deleted ones stay deleted, plan workouts older than 14 days are removed.
+// deleted ones stay deleted, plan workouts older than 14 days or no longer in the plan are removed.
 const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 async function syncPlan() {
   let plan;
@@ -484,7 +484,12 @@ async function syncPlan() {
     else if ((workouts[i].plan?.rev || 0) < w.plan.rev) { workouts[i] = w; updated++; }
   }
   const before = workouts.length;
-  workouts = workouts.filter((x) => !x.plan || x.plan.date >= cutoff || x.id === currentId);
+  // plan workouts that are no longer in the plan (e.g. the day became a rest day) go away, as do old ones
+  const ids = new Set(plan.workouts.map((w) => w && w.id));
+  const [from, to] = Array.isArray(plan.covers) ? plan.covers : ['', ''];
+  const dropped = (x) => x.plan && x.plan.date >= from && x.plan.date <= to && !ids.has(x.id);
+  workouts = workouts.filter((x) => x.id === currentId && player?.state === 'running' || !x.plan || (x.plan.date >= cutoff && !dropped(x)));
+  if (!workouts.some((x) => x.id === currentId)) { currentId = workouts[0]?.id; loadRide(); }
   // plan workouts first, by date; own workouts keep their order below
   workouts.sort((a, b) => (a.plan ? 0 : 1) - (b.plan ? 0 : 1) || (a.plan && b.plan ? a.plan.date.localeCompare(b.plan.date) : 0));
   // today's planned ride becomes the selected workout once per day
