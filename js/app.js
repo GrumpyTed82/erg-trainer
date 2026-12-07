@@ -175,6 +175,7 @@ $('btnPlay').onclick = () => {
   else {
     if (!trainer) toast('Kein Trainer verbunden – das Workout läuft trotzdem.');
     player.start(); keepAwake(); log('Start');
+    if (trainer) { trainer.setTargetPower(player.ergTarget()); trainer.nudge?.(); }
     if (!loop) { lastTick = Date.now(); loop = setInterval(tick, 250); }
   }
   tick();

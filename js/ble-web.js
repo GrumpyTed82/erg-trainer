@@ -181,9 +181,19 @@ export class WebFtmsTrainer extends Emitter {
     if (this.range) w = Math.max(this.range.min, Math.min(this.range.max, w));
     this.target = w;
     if (!this.ready) return;   // setup sends the latest target when done
-    // send on change, and repeat every 5 s as keep-alive in case the trainer dropped the target
-    if (w === this.sentTarget && Date.now() - (this.lastSentAt || 0) < 5000) return;
+    // send on change, and repeat every 5 s as keep-alive in case the trainer dropped the target.
+    // The Victory ignores a target equal to the last one it got (e.g. sent before pedalling started),
+    // so the keep-alive wiggles by 1 W to make it a real change.
+    if (this.sentTarget != null && Math.abs(w - this.sentTarget) <= 1 && Date.now() - (this.lastSentAt || 0) < 5000) return;
+    if (this.sentTarget != null && Math.abs(w - this.sentTarget) <= 1) w = this.sentTarget === w ? w + 1 : w;
     await this.sendTarget(w);
+  }
+
+  /** Force the trainer to (re)apply the current target, e.g. when the workout starts. */
+  async nudge() {
+    if (!this.ready || this.target == null) return;
+    await this.sendTarget(this.target + 1);
+    setTimeout(() => { if (this.ready) this.sendTarget(this.target); }, 1200);
   }
 
   async onDisconnect() {
@@ -249,6 +259,7 @@ export class SimTrainer extends Emitter {
     }, 1000);
   }
   async setTargetPower(w) { this.target = Math.round(w); }
+  async nudge() {}
   async disconnect() { clearInterval(this.timer); this.emit('state', { state: 'disconnected' }); }
   dispose() { clearInterval(this.timer); }
 }
