@@ -90,6 +90,8 @@ export class WebFtmsTrainer extends Emitter {
         await this.sub(st, (e) => {
           const s = F.parseMachineStatus(e.target.value);
           if (s.op === 0xff) this.onControlLost();
+          else if (s.op === 0x08) { if (!this.confirmed) this.log(`Trainer bestätigt ERG-Ziel ${s.targetPower} W`); this.confirmed = true; }
+          else if (s.op === 0x01 || s.op === 0x02 || s.op === 0x03) { this.log(`Trainer meldet: ${s.name}`); this.onControlLost(); }
         });
       } catch { /* optional */ }
 
@@ -131,40 +133,46 @@ export class WebFtmsTrainer extends Emitter {
     return this.op(() => (cp.writeValueWithResponse ? cp.writeValueWithResponse(bytes) : cp.writeValue(bytes)));
   }
 
-  async takeControl() {
+  async takeControl(withStart = true) {
     await this.write(F.encodeRequestControl());
-    // Start/Resume is optional for ERG; the Victory answers "operation failed". Send it once at most.
-    if (!this.startUnsupported) await this.write(F.encodeStart()).catch(() => {});
+    // Start/Resume: the Victory answers "operation failed", but sending it once per connection
+    // matches what worked on the first real ride. Never repeated in a loop.
+    if (withStart) await this.write(F.encodeStart()).catch(() => {});
   }
 
   onControlResponse(r) {
     if (!r || r.ok || this.disposed) return;
     if (r.requestOp === F.OP.START_RESUME) {
-      if (!this.startUnsupported) this.log('Trainer braucht kein Start-Kommando (harmlos), wird nicht mehr gesendet');
+      if (!this.startUnsupported) this.log('Trainer lehnt Start-Kommando ab (harmlos)');
       this.startUnsupported = true; return;
     }
+    if (r.requestOp === F.OP.SET_TARGET_POWER) { this.sentTarget = null; this.log(`Trainer lehnt Zielwatt ab: ${r.message}, fordere Steuerung neu an`); this.onControlLost(); return; }
     if (r.requestOp === F.OP.REQUEST_CONTROL || r.result === 5) {
       this.log('Trainer verweigert die Steuerung. Läuft noch die JetBlack-App, Zwift oder ein Garmin Edge mit dem Trainer?'); return;
     }
     this.log(`Trainer lehnt Befehl 0x${r.requestOp.toString(16)} ab: ${r.message}`);
   }
 
-  // Another app/device took over. Re-request a few times, then give up instead of fighting forever.
+  // Trainer dropped control (another device, or its own reset): take it back and resend the target.
+  // Throttled to once per 2 s so it can never turn into a command storm, but never gives up.
   onControlLost() {
     const now = Date.now();
     this.controlLostAt = this.controlLostAt.filter((t) => now - t < 60000);
     this.controlLostAt.push(now);
-    if (this.controlLostAt.length > 3) {
-      if (this.controlLostAt.length === 4) this.log('Ein anderes Gerät übernimmt ständig die Steuerung (Garmin Edge, Zwift, JetBlack-App?). Bitte dort den Trainer trennen.');
-      return;
-    }
-    this.log('Trainer meldet: Steuerung verloren, fordere neu an');
+    if (this.controlLostAt.length === 10) this.log('Steuerung geht ständig verloren. Ist noch ein Garmin Edge, Zwift oder die JetBlack-App mit dem Trainer verbunden?');
+    else if (this.controlLostAt.length < 10) this.log('Trainer meldet: Steuerung verloren, fordere neu an');
     this.sentTarget = null;
-    this.takeControl().then(() => this.target != null && this.sendTarget(this.target)).catch(() => {});
+    if (this.reclaimTimer) return;
+    const wait = Math.max(0, 2000 - (now - (this.lastReclaim || 0)));
+    this.reclaimTimer = setTimeout(() => {
+      this.reclaimTimer = null; this.lastReclaim = Date.now();
+      if (!this.ready) return;
+      this.takeControl(false).then(() => this.target != null && this.sendTarget(this.target)).catch(() => {});
+    }, wait);
   }
 
   async sendTarget(w) {
-    this.sentTarget = w;
+    this.sentTarget = w; this.lastSentAt = Date.now();
     await this.write(F.encodeSetTargetPower(w)).catch((e) => { this.sentTarget = null; this.log('Senden fehlgeschlagen: ' + e.message); });
   }
 
@@ -172,7 +180,9 @@ export class WebFtmsTrainer extends Emitter {
     let w = Math.round(watts);
     if (this.range) w = Math.max(this.range.min, Math.min(this.range.max, w));
     this.target = w;
-    if (!this.ready || w === this.sentTarget) return;   // setup sends the latest target when done
+    if (!this.ready) return;   // setup sends the latest target when done
+    // send on change, and repeat every 5 s as keep-alive in case the trainer dropped the target
+    if (w === this.sentTarget && Date.now() - (this.lastSentAt || 0) < 5000) return;
     await this.sendTarget(w);
   }
 
@@ -202,7 +212,7 @@ export class WebFtmsTrainer extends Emitter {
   }
 
   dispose() {
-    this.wantConnected = false; this.ready = false; this.disposed = true;
+    this.wantConnected = false; this.ready = false; this.disposed = true; clearTimeout(this.reclaimTimer);
     this.unsubAll();
     this.device?.removeEventListener('gattserverdisconnected', this.onGattDisconnect);
     try { this.device?.gatt.disconnect(); } catch { /* ignore */ }
