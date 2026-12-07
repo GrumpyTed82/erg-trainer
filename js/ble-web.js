@@ -19,15 +19,28 @@ export function webBluetoothSupport() {
 export class WebFtmsTrainer extends Emitter {
   constructor() {
     super();
-    this.device = null; this.cp = null; this.queue = Promise.resolve();
-    this.target = null; this.wantConnected = false; this.lastCrank = null;
+    this.device = null; this.server = null; this.cp = null; this.queue = Promise.resolve();
+    this.target = null; this.sentTarget = null; this.wantConnected = false; this.disposed = false;
+    this.ready = false; this.setupRunning = false; this.lastCrank = null;
     this.hasBikeCadence = false; this.hasBikePower = false; this.range = null;
+    this.subs = []; this.drops = []; this.controlLostAt = []; this.startUnsupported = false;
+    this.onGattDisconnect = () => this.onDisconnect();
   }
 
-  log(text) { this.emit('log', { text }); }
+  log(text) { if (!this.disposed) this.emit('log', { text }); }
+  state(state) { if (!this.disposed) this.emit('state', { state, name: this.device?.name }); }
 
-  // Serialise GATT operations: Chrome rejects overlapping ones.
+  // Serialise ALL GATT operations: Android/Chrome reject overlapping ones,
+  // and a write racing a startNotifications() can make the link unstable.
   op(fn) { const p = this.queue.then(fn, fn); this.queue = p.catch(() => {}); return p; }
+
+  // Subscribe and remember the handler so a reconnect never stacks duplicate listeners.
+  async sub(ch, handler) {
+    ch.addEventListener('characteristicvaluechanged', handler);
+    this.subs.push([ch, handler]);
+    await this.op(() => ch.startNotifications());
+  }
+  unsubAll() { for (const [ch, h] of this.subs) ch.removeEventListener('characteristicvaluechanged', h); this.subs = []; }
 
   async connect() {
     const err = webBluetoothSupport();
@@ -36,117 +49,163 @@ export class WebFtmsTrainer extends Emitter {
       filters: [{ services: [F.UUID.FTMS_SERVICE] }],
       optionalServices: [F.UUID.CPS_SERVICE, F.UUID.HR_SERVICE],
     });
-    this.device.addEventListener('gattserverdisconnected', () => this.onDisconnect());
+    this.device.addEventListener('gattserverdisconnected', this.onGattDisconnect);
     this.wantConnected = true;
     await this.setup();
   }
 
   async setup() {
-    this.emit('state', { state: 'connecting', name: this.device.name });
-    const server = await this.device.gatt.connect();
-    const ftms = await server.getPrimaryService(F.UUID.FTMS_SERVICE);
-
+    if (this.setupRunning || this.disposed) return;
+    this.setupRunning = true; this.ready = false;
     try {
-      const feat = F.parseFeatures(await (await ftms.getCharacteristic(F.UUID.FTMS_FEATURE)).readValue());
-      this.log(`Funktionen: ERG ${feat.targetPower ? 'ja' : 'nein'}, Trittfrequenz ${feat.cadence ? 'ja' : 'nein'}`);
-    } catch { /* optional */ }
-    try {
-      this.range = F.parseSupportedPowerRange(await (await ftms.getCharacteristic(F.UUID.SUPPORTED_POWER_RANGE)).readValue());
-      this.emit('range', this.range);
-      this.log(`Leistungsbereich ${this.range.min}–${this.range.max} W`);
-    } catch { /* optional */ }
+      this.unsubAll(); this.cp = null; this.lastCrank = null; this.sentTarget = null;
+      this.queue = Promise.resolve();
+      this.state('connecting');
+      const server = this.server = await this.device.gatt.connect();
+      const ftms = await this.op(() => server.getPrimaryService(F.UUID.FTMS_SERVICE));
 
-    const bike = await ftms.getCharacteristic(F.UUID.INDOOR_BIKE_DATA);
-    bike.addEventListener('characteristicvaluechanged', (e) => {
-      const d = F.parseIndoorBikeData(e.target.value);
-      if (d.cadence != null) this.hasBikeCadence = true;
-      if (d.power != null) this.hasBikePower = true;
-      this.emit('data', d);
-    });
-    await bike.startNotifications();
+      if (!this.range) {
+        try {
+          const ch = await this.op(() => ftms.getCharacteristic(F.UUID.FTMS_FEATURE));
+          const feat = F.parseFeatures(await this.op(() => ch.readValue()));
+          this.log(`Funktionen: ERG ${feat.targetPower ? 'ja' : 'nein'}, Trittfrequenz ${feat.cadence ? 'ja' : 'nein'}`);
+        } catch { /* optional */ }
+        try {
+          const ch = await this.op(() => ftms.getCharacteristic(F.UUID.SUPPORTED_POWER_RANGE));
+          this.range = F.parseSupportedPowerRange(await this.op(() => ch.readValue()));
+          this.emit('range', this.range);
+        } catch { /* optional */ }
+      }
 
-    try {
-      const st = await ftms.getCharacteristic(F.UUID.MACHINE_STATUS);
-      st.addEventListener('characteristicvaluechanged', (e) => {
-        const s = F.parseMachineStatus(e.target.value);
-        if (s.op === 0xff) { this.log('Trainer meldet: Steuerung verloren, fordere neu an'); this.takeControl(); }
+      const bike = await this.op(() => ftms.getCharacteristic(F.UUID.INDOOR_BIKE_DATA));
+      await this.sub(bike, (e) => {
+        const d = F.parseIndoorBikeData(e.target.value);
+        if (d.cadence != null) this.hasBikeCadence = true;
+        if (d.power != null) this.hasBikePower = true;
+        if (!this.disposed) this.emit('data', d);
       });
-      await st.startNotifications();
-    } catch { /* optional */ }
 
-    this.cp = await ftms.getCharacteristic(F.UUID.CONTROL_POINT);
-    this.cp.addEventListener('characteristicvaluechanged', (e) => {
-      const r = F.parseControlPointResponse(e.target.value);
-      if (r && !r.ok) this.log(`Trainer lehnt Befehl 0x${r.requestOp.toString(16)} ab: ${r.message}`);
-    });
-    await this.cp.startNotifications(); // indications
+      try {
+        const st = await this.op(() => ftms.getCharacteristic(F.UUID.MACHINE_STATUS));
+        await this.sub(st, (e) => {
+          const s = F.parseMachineStatus(e.target.value);
+          if (s.op === 0xff) this.onControlLost();
+        });
+      } catch { /* optional */ }
 
-    // Fallback cadence from Cycling Power crank data, if the trainer offers it.
-    try {
-      const cps = await server.getPrimaryService(F.UUID.CPS_SERVICE);
-      const m = await cps.getCharacteristic(F.UUID.CP_MEASUREMENT);
-      m.addEventListener('characteristicvaluechanged', (e) => {
-        const d = F.parseCyclingPower(e.target.value);
-        const out = {};
-        if (!this.hasBikePower) out.power = d.power;
-        if (!this.hasBikeCadence) {
-          const c = F.cadenceFromCrank(this.lastCrank, d);
-          if (c != null && c < 250) out.cadence = c;
-          if (d.crankRevs != null) this.lastCrank = d;
-        }
-        if (Object.keys(out).length) this.emit('data', out);
-      });
-      await m.startNotifications();
-    } catch { /* not offered */ }
+      this.cp = await this.op(() => ftms.getCharacteristic(F.UUID.CONTROL_POINT));
+      await this.sub(this.cp, (e) => this.onControlResponse(F.parseControlPointResponse(e.target.value)));
 
-    // Heart rate via the Victory's Bluetooth bridge, if exposed.
-    try {
-      const hrs = await server.getPrimaryService(F.UUID.HR_SERVICE);
-      const hr = await hrs.getCharacteristic(F.UUID.HR_MEASUREMENT);
-      hr.addEventListener('characteristicvaluechanged', (e) => this.emit('data', F.parseHeartRate(e.target.value)));
-      await hr.startNotifications();
-    } catch { /* not offered */ }
+      try {
+        const cps = await this.op(() => server.getPrimaryService(F.UUID.CPS_SERVICE));
+        const m = await this.op(() => cps.getCharacteristic(F.UUID.CP_MEASUREMENT));
+        await this.sub(m, (e) => {
+          const d = F.parseCyclingPower(e.target.value);
+          const out = {};
+          if (!this.hasBikePower) out.power = d.power;
+          if (!this.hasBikeCadence) {
+            const c = F.cadenceFromCrank(this.lastCrank, d);
+            if (c != null && c < 250) out.cadence = c;
+            if (d.crankRevs != null) this.lastCrank = d;
+          }
+          if (Object.keys(out).length && !this.disposed) this.emit('data', out);
+        });
+      } catch { /* not offered */ }
 
-    await this.takeControl();
-    this.emit('state', { state: 'connected', name: this.device.name });
-    if (this.target != null) await this.setTargetPower(this.target, true);
+      try {
+        const hrs = await this.op(() => server.getPrimaryService(F.UUID.HR_SERVICE));
+        const hr = await this.op(() => hrs.getCharacteristic(F.UUID.HR_MEASUREMENT));
+        await this.sub(hr, (e) => { if (!this.disposed) this.emit('data', F.parseHeartRate(e.target.value)); });
+      } catch { /* not offered */ }
+
+      await this.takeControl();
+      this.ready = true;
+      this.state('connected');
+      if (this.target != null) await this.sendTarget(this.target);
+    } finally { this.setupRunning = false; }
   }
 
   async write(bytes) {
-    if (!this.cp) return;
-    return this.op(() => (this.cp.writeValueWithResponse ? this.cp.writeValueWithResponse(bytes) : this.cp.writeValue(bytes)));
+    if (!this.cp || !this.device?.gatt.connected) return;
+    const cp = this.cp;
+    return this.op(() => (cp.writeValueWithResponse ? cp.writeValueWithResponse(bytes) : cp.writeValue(bytes)));
   }
 
   async takeControl() {
     await this.write(F.encodeRequestControl());
-    await this.write(F.encodeStart());
+    // Start/Resume is optional for ERG; the Victory answers "operation failed". Send it once at most.
+    if (!this.startUnsupported) await this.write(F.encodeStart()).catch(() => {});
   }
 
-  async setTargetPower(watts, force = false) {
+  onControlResponse(r) {
+    if (!r || r.ok || this.disposed) return;
+    if (r.requestOp === F.OP.START_RESUME) {
+      if (!this.startUnsupported) this.log('Trainer braucht kein Start-Kommando (harmlos), wird nicht mehr gesendet');
+      this.startUnsupported = true; return;
+    }
+    if (r.requestOp === F.OP.REQUEST_CONTROL || r.result === 5) {
+      this.log('Trainer verweigert die Steuerung. Läuft noch die JetBlack-App, Zwift oder ein Garmin Edge mit dem Trainer?'); return;
+    }
+    this.log(`Trainer lehnt Befehl 0x${r.requestOp.toString(16)} ab: ${r.message}`);
+  }
+
+  // Another app/device took over. Re-request a few times, then give up instead of fighting forever.
+  onControlLost() {
+    const now = Date.now();
+    this.controlLostAt = this.controlLostAt.filter((t) => now - t < 60000);
+    this.controlLostAt.push(now);
+    if (this.controlLostAt.length > 3) {
+      if (this.controlLostAt.length === 4) this.log('Ein anderes Gerät übernimmt ständig die Steuerung (Garmin Edge, Zwift, JetBlack-App?). Bitte dort den Trainer trennen.');
+      return;
+    }
+    this.log('Trainer meldet: Steuerung verloren, fordere neu an');
+    this.sentTarget = null;
+    this.takeControl().then(() => this.target != null && this.sendTarget(this.target)).catch(() => {});
+  }
+
+  async sendTarget(w) {
+    this.sentTarget = w;
+    await this.write(F.encodeSetTargetPower(w)).catch((e) => { this.sentTarget = null; this.log('Senden fehlgeschlagen: ' + e.message); });
+  }
+
+  async setTargetPower(watts) {
     let w = Math.round(watts);
     if (this.range) w = Math.max(this.range.min, Math.min(this.range.max, w));
-    if (!force && w === this.target) return;
     this.target = w;
-    if (this.device?.gatt.connected) await this.write(F.encodeSetTargetPower(w)).catch((e) => this.log('Senden fehlgeschlagen: ' + e.message));
+    if (!this.ready || w === this.sentTarget) return;   // setup sends the latest target when done
+    await this.sendTarget(w);
   }
 
   async onDisconnect() {
-    this.cp = null; this.lastCrank = null;
-    if (!this.wantConnected) { this.emit('state', { state: 'disconnected' }); return; }
-    this.emit('state', { state: 'reconnecting', name: this.device?.name });
-    for (let i = 0; i < 10 && this.wantConnected; i++) {
-      await new Promise((r) => setTimeout(r, 1000 + i * 1000));
-      try { await this.setup(); this.log('Wieder verbunden'); return; } catch { /* retry */ }
+    this.ready = false; this.cp = null; this.sentTarget = null;
+    if (this.disposed) return;
+    if (!this.wantConnected) { this.state('disconnected'); return; }
+    const now = Date.now();
+    this.drops = this.drops.filter((t) => now - t < 120000); this.drops.push(now);
+    if (this.drops.length >= 4) {
+      this.log('Verbindung bricht immer wieder ab. Ich höre auf, neu zu verbinden. Prüfe, ob ein anderes Gerät (JetBlack-App, Zwift, Garmin Edge per Bluetooth) mit dem Trainer verbunden ist, und verbinde dann neu.');
+      this.wantConnected = false; this.state('disconnected'); return;
     }
-    this.wantConnected = false;
-    this.emit('state', { state: 'disconnected' });
+    this.state('reconnecting');
+    for (let i = 0; i < 6 && this.wantConnected && !this.disposed; i++) {
+      await new Promise((r) => setTimeout(r, 1500 + i * 1500));
+      if (!this.wantConnected || this.disposed || this.device.gatt.connected) return;
+      try { await this.setup(); this.log('Wieder verbunden'); return; } catch (e) { this.log('Neuer Versuch fehlgeschlagen: ' + e.message); }
+    }
+    if (!this.disposed) { this.wantConnected = false; this.state('disconnected'); }
   }
 
   async disconnect() {
     this.wantConnected = false;
-    try { await this.write(F.encodeStopPause(1)); } catch { /* ignore */ }
-    this.device?.gatt.disconnect();
-    this.emit('state', { state: 'disconnected' });
+    this.state('disconnected');
+    this.dispose();
+  }
+
+  dispose() {
+    this.wantConnected = false; this.ready = false; this.disposed = true;
+    this.unsubAll();
+    this.device?.removeEventListener('gattserverdisconnected', this.onGattDisconnect);
+    try { this.device?.gatt.disconnect(); } catch { /* ignore */ }
   }
 }
 
@@ -181,4 +240,5 @@ export class SimTrainer extends Emitter {
   }
   async setTargetPower(w) { this.target = Math.round(w); }
   async disconnect() { clearInterval(this.timer); this.emit('state', { state: 'disconnected' }); }
+  dispose() { clearInterval(this.timer); }
 }

@@ -23,9 +23,11 @@ const saveAll = () => { store.set('workouts', workouts); store.set('settings', s
 
 // ---- logging / toast ----------------------------------------------------
 const logLines = [];
+let lastLog = '', lastLogN = 0;
 function log(text) {
   const t = new Date().toLocaleTimeString('de-DE');
-  logLines.push(`${t}  ${text}`); if (logLines.length > 200) logLines.shift();
+  if (text === lastLog) { lastLogN++; logLines[logLines.length - 1] = `${t}  ${text} (×${lastLogN})`; }
+  else { lastLog = text; lastLogN = 1; logLines.push(`${t}  ${text}`); if (logLines.length > 200) logLines.shift(); }
   $('log').textContent = logLines.join('\n');
 }
 let toastT;
@@ -80,32 +82,34 @@ let trainer = null, hrDev = null;
 const live = { power: null, cadence: null, heartRate: null, speed: null, at: 0 };
 function bindTrainer(t) {
   t.on('state', ({ state, name }) => {
+    if (t !== trainer) return; // events from an old, replaced connection
     const dot = $('connDot');
     dot.className = 'dot' + (state === 'connected' ? ' ok' : state === 'disconnected' ? '' : ' wait');
     $('connText').textContent = { connecting: `Verbinde mit ${name || 'Trainer'} …`, reconnecting: `Verbindung weg, versuche erneut …`,
       connected: `${name || 'Trainer'} verbunden · ERG aktiv`, disconnected: 'Trainer nicht verbunden' }[state];
     $('btnConnect').textContent = state === 'disconnected' ? 'Trainer verbinden' : 'Trennen';
     log(`Trainer: ${state}${name ? ' (' + name + ')' : ''}`);
-    if (state === 'disconnected') trainer = null;
-    if (state === 'connected' && player) trainer.setTargetPower(player.ergTarget(), true);
+    if (state === 'disconnected') { trainer = null; t.dispose?.(); }
+    if (state === 'connected' && player) t.setTargetPower(player.ergTarget());
   });
   t.on('data', (d) => {
+    if (t !== trainer) return;
     if (d.power != null) live.power = d.power;
     if (d.cadence != null) live.cadence = d.cadence;
     if (d.speed != null) live.speed = d.speed;
     if (d.heartRate != null && d.heartRate > 0 && !hrDev) live.heartRate = d.heartRate;
     live.at = Date.now(); paintLive();
   });
-  t.on('log', ({ text }) => log(text));
+  t.on('log', ({ text }) => { if (t === trainer) log(text); });
   t.on('range', (r) => log(`Leistungsbereich: ${r.min}–${r.max} W`));
 }
 async function connect(kind) {
-  if (trainer) { await trainer.disconnect(); return; }
+  if (trainer) { const t = trainer; await t.disconnect(); trainer = null; return; }
   trainer = kind === 'sim' ? new SimTrainer() : new WebFtmsTrainer();
   bindTrainer(trainer);
   try { await trainer.connect(); if (kind === 'sim') location.hash = '#ride'; }
   catch (e) {
-    trainer = null; $('connDot').className = 'dot'; $('connText').textContent = 'Trainer nicht verbunden';
+    trainer?.dispose?.(); trainer = null; $('connDot').className = 'dot'; $('connText').textContent = 'Trainer nicht verbunden';
     const msg = e.name === 'SecurityError' ? 'Bluetooth ist hier gesperrt (Vorschau). Öffne die App über ihre eigene https-Adresse in Chrome.' : e.message;
     if (e.name !== 'NotFoundError') { toast(msg); log('Fehler: ' + msg); }
   }
