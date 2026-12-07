@@ -4,17 +4,17 @@
  "source": "Comeback Coach – Wochenplan",
  "week": "2026-W50",
  "covers": [
-  "2026-11-30",
+  "2026-12-07",
   "2026-12-13"
  ],
- "updated": "2026-12-06T20:01:52",
+ "updated": "2026-12-07T11:43:46",
  "workouts": [
   {
    "id": "plan-2026-12-07",
    "date": "2026-12-07",
-   "rev": 20261206174129,
+   "rev": 20261207114346,
    "name": "Mo 07.12. · 35 min Grundlage",
-   "note": "Z1–Z2, 60–75 W ERG, Puls < 130",
+   "note": "Z1–Z2, 60–70 W ERG, Puls < 125",
    "unit": "watts",
    "steps": [
     {
@@ -26,7 +26,7 @@
     {
      "type": "steady",
      "duration": 1500,
-     "power": 75,
+     "power": 70,
      "label": "Grundlage"
     },
     {
