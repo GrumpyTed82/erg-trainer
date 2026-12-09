@@ -439,6 +439,7 @@ $('sFtp').onchange = (e) => { const v = Math.round(Number(e.target.value)); if (
 $('sBeep').onchange = (e) => { settings.beep = e.target.checked; saveAll(); };
 $('sCorr').value = settings.ergCorr;
 $('sCorr').onchange = (e) => { const v = Math.round(Number(e.target.value)); if (v >= -25 && v <= 25) { settings.ergCorr = v; saveAll(); paintRide(); toast(v ? `ERG-Korrektur ${v > 0 ? '+' : ''}${v} % gespeichert` : 'ERG-Korrektur aus'); log(`ERG-Korrektur ${v} %`); } else e.target.value = settings.ergCorr; };
+$('btnCopyLog').onclick = async () => { try { await navigator.clipboard.writeText(`ERG Trainer Protokoll ${new Date().toLocaleString('de-DE')}\n${navigator.userAgent}\n\n` + logLines.join('\n')); toast('Protokoll kopiert, einfach im Chat einfügen'); } catch { toast('Kopieren nicht möglich'); } };
 addEventListener('pagehide', () => { try { trainer?.dispose?.(); } catch { /* ignore */ } }); // free the trainer's single BT slot
 
 // ---- backup -------------------------------------------------------------
