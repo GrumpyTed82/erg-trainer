@@ -16,7 +16,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('erg.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('erg.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
-const settings = Object.assign({ ftp: 200, beep: true }, store.get('settings', {}));
+const settings = Object.assign({ ftp: 200, beep: true, ergCorr: 0 }, store.get('settings', {}));
 let workouts = store.get('workouts', null) || W.SAMPLES.map((w) => ({ ...w }));
 let currentId = store.get('current', workouts[0]?.id);
 const saveAll = () => { store.set('workouts', workouts); store.set('settings', settings); store.set('current', currentId); };
@@ -79,6 +79,8 @@ function drawProfile(svg, segs, { elapsed = null, samples = null, labels = true 
 
 // ---- trainer ------------------------------------------------------------
 let trainer = null, hrDev = null;
+// ERG correction: the trainer gets the planned watts scaled by the user's correction (e.g. +10 %).
+const ergW = (w) => Math.round(w * (1 + (settings.ergCorr || 0) / 100));
 const live = { power: null, cadence: null, heartRate: null, speed: null, at: 0 };
 function bindTrainer(t) {
   t.on('state', ({ state, name }) => {
@@ -90,7 +92,7 @@ function bindTrainer(t) {
     $('btnConnect').textContent = state === 'disconnected' ? 'Trainer verbinden' : 'Trennen';
     log(`Trainer: ${state}${name ? ' (' + name + ')' : ''}`);
     if (state === 'disconnected') { trainer = null; t.dispose?.(); }
-    if (state === 'connected' && player) t.setTargetPower(player.ergTarget());
+    if (state === 'connected' && player) t.setTargetPower(ergW(player.ergTarget()));
   });
   t.on('data', (d) => {
     if (t !== trainer) return;
@@ -157,7 +159,7 @@ function tick() {
   if (!player) return;
   const fresh = now - live.at < 4000;
   const r = player.tick(dt, fresh ? live : {});
-  if (trainer) trainer.setTargetPower(r.target);
+  if (trainer) trainer.setTargetPower(ergW(r.target));
   if (player.state === 'running') {
     const s = player.segment();
     if (r.stepChanged) { lastBeep = 0; if (player.elapsed > 1) beep(990, 260); }
@@ -175,7 +177,7 @@ $('btnPlay').onclick = () => {
   else {
     if (!trainer) toast('Kein Trainer verbunden – das Workout läuft trotzdem.');
     player.start(); keepAwake(); log('Start');
-    if (trainer) { trainer.setTargetPower(player.ergTarget()); trainer.nudge?.(); }
+    if (trainer) { trainer.setTargetPower(ergW(player.ergTarget())); trainer.nudge?.(); }
     if (!loop) { lastTick = Date.now(); loop = setInterval(tick, 250); }
   }
   tick();
@@ -194,7 +196,7 @@ $('btnStop').onclick = () => {
 function finish() {
   clearInterval(loop); loop = null;
   wakeLock?.release().catch(() => {}); wakeLock = null;
-  if (trainer) trainer.setTargetPower(50);
+  if (trainer) trainer.setTargetPower(ergW(50));
   const s = W.summarize(player.samples);
   const tss = s.seconds ? Math.round((s.seconds * s.np * (s.np / settings.ftp)) / (settings.ftp * 3600) * 100) : 0;
   const el = $('summary');
@@ -222,6 +224,7 @@ function paintRide() {
   if (!p) { ['mTarget', 'mStep', 'mTotal'].forEach((id) => ($(id).textContent = '–')); $('rideChart').innerHTML = ''; return; }
   const s = p.segment(), n = p.next();
   $('mTarget').textContent = p.state === 'done' ? '–' : p.ergTarget();
+  $('mCorr').textContent = settings.ergCorr && p.state !== 'done' ? `Trainer bekommt ${ergW(p.ergTarget())} W (${settings.ergCorr > 0 ? '+' : ''}${settings.ergCorr} %)` : '';
   $('mStep').textContent = s ? fmt(s.end - p.elapsed) : '0:00';
   $('mStepName').textContent = s ? `${s.label || (s.type === 'ramp' ? 'Rampe' : 'Abschnitt')}${s.rep ? ` · ${s.rep.i}/${s.rep.n}` : ''}` : '';
   $('mTotal').textContent = fmt(p.total - p.elapsed);
@@ -434,6 +437,9 @@ $('btnSave').onclick = () => {
 $('sFtp').value = settings.ftp; $('sBeep').checked = settings.beep;
 $('sFtp').onchange = (e) => { const v = Math.round(Number(e.target.value)); if (v >= 50 && v <= 600) { settings.ftp = v; saveAll(); if (player?.state !== 'running') loadRide(); toast(`FTP ${v} W gespeichert`); } else e.target.value = settings.ftp; };
 $('sBeep').onchange = (e) => { settings.beep = e.target.checked; saveAll(); };
+$('sCorr').value = settings.ergCorr;
+$('sCorr').onchange = (e) => { const v = Math.round(Number(e.target.value)); if (v >= -25 && v <= 25) { settings.ergCorr = v; saveAll(); paintRide(); toast(v ? `ERG-Korrektur ${v > 0 ? '+' : ''}${v} % gespeichert` : 'ERG-Korrektur aus'); log(`ERG-Korrektur ${v} %`); } else e.target.value = settings.ergCorr; };
+addEventListener('pagehide', () => { try { trainer?.dispose?.(); } catch { /* ignore */ } }); // free the trainer's single BT slot
 
 // ---- backup -------------------------------------------------------------
 function backupFile() {
@@ -461,7 +467,7 @@ $('restoreFile').onchange = async (e) => {
     for (const r of d.rides || []) if (r && r.id && Array.isArray(r.s) && !rides.some((x) => x.id === r.id)) { rides.push(r); nr++; }
     rides.sort((a, b) => b.startedAt - a.startedAt);
     store.set('rides', rides.slice(0, 30));
-    if (d.settings && Number(d.settings.ftp) >= 50) { Object.assign(settings, { ftp: Math.round(d.settings.ftp), beep: d.settings.beep !== false }); $('sFtp').value = settings.ftp; $('sBeep').checked = settings.beep; }
+    if (d.settings && Number(d.settings.ftp) >= 50) { Object.assign(settings, { ftp: Math.round(d.settings.ftp), beep: d.settings.beep !== false, ergCorr: Number(d.settings.ergCorr) || 0 }); $('sFtp').value = settings.ftp; $('sBeep').checked = settings.beep; $('sCorr').value = settings.ergCorr; }
     saveAll(); if (player?.state !== 'running') loadRide(); backupInfo();
     toast(`Sicherung geladen: ${nw} neue Workouts, ${nr} neue Fahrten`); log(`Sicherung geladen (${f.name})`);
   } catch (err) { toast(err instanceof SyntaxError ? 'Die Datei ist beschädigt oder kein JSON.' : err.message); }

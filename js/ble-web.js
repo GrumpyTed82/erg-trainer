@@ -51,7 +51,24 @@ export class WebFtmsTrainer extends Emitter {
     });
     this.device.addEventListener('gattserverdisconnected', this.onGattDisconnect);
     this.wantConnected = true;
-    await this.setup();
+    // Android often fails the first GATT connect after a stale link; retry a few times
+    // with a clean disconnect in between before giving up.
+    this.connecting = true;
+    try { await this.connectWithRetry(); } finally { this.connecting = false; }
+  }
+
+  async connectWithRetry() {
+    for (let attempt = 1; ; attempt++) {
+      try { await this.setup(); return; }
+      catch (e) {
+        if (attempt >= 3 || this.disposed) throw new Error('Verbindung fehlgeschlagen (' + e.message + '). Ist noch ein anderes Gerät (Fenix, Edge, JetBlack-App, Zwift) per Bluetooth mit dem Trainer verbunden? Sonst: Bluetooth am Handy aus/ein und Trainer kurz vom Strom nehmen.');
+        this.log(`Verbinden fehlgeschlagen (${e.message}), Versuch ${attempt + 1} von 3 …`);
+        this.wantConnected = false;
+        try { this.device.gatt.disconnect(); } catch { /* ignore */ }
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        this.wantConnected = true;
+      }
+    }
   }
 
   async setup() {
@@ -198,7 +215,7 @@ export class WebFtmsTrainer extends Emitter {
 
   async onDisconnect() {
     this.ready = false; this.cp = null; this.sentTarget = null;
-    if (this.disposed) return;
+    if (this.disposed || this.connecting) return; // initial connect handles its own retries
     if (!this.wantConnected) { this.state('disconnected'); return; }
     const now = Date.now();
     this.drops = this.drops.filter((t) => now - t < 120000); this.drops.push(now);

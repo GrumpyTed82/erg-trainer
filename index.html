@@ -46,7 +46,7 @@
 
     <div class="metrics">
       <div class="m big"><span class="lab">Leistung</span><span class="val"><b id="mPower">–</b><i>W</i></span></div>
-      <div class="m big"><span class="lab">Ziel (ERG)</span><span class="val tgt"><b id="mTarget">–</b><i>W</i></span></div>
+      <div class="m big"><span class="lab">Ziel (ERG)</span><span class="val tgt"><b id="mTarget">–</b><i>W</i></span><span id="mCorr" class="sub"></span></div>
       <div class="m"><span class="lab">Trittfrequenz</span><span class="val"><b id="mCad">–</b><i>U/min</i></span></div>
       <div class="m"><span class="lab">Puls</span><span class="val"><b id="mHr">–</b><i>bpm</i></span></div>
       <div class="m"><span class="lab">Abschnitt noch</span><span class="val"><b id="mStep">–</b></span><span id="mStepName" class="sub"></span></div>
@@ -125,8 +125,10 @@
     <h1>Einstellungen</h1>
     <div class="form">
       <label>FTP (Watt) <input id="sFtp" type="number" inputmode="numeric" min="50" max="600"></label>
+      <label>ERG-Korrektur (%) <input id="sCorr" type="number" inputmode="numeric" min="-25" max="25" step="1"></label>
       <label class="check"><input id="sBeep" type="checkbox"> Signalton vor jedem Abschnittswechsel</label>
     </div>
+    <p class="small muted">ERG-Korrektur: Fühlt sich der Widerstand dauerhaft zu leicht an, z. B. +10 eintragen. Der Trainer bekommt dann 10 % mehr als geplant, Anzeige, Verlauf und FIT-Datei bleiben beim Plan bzw. bei der gemessenen Leistung. Vorher besser eine Spin-Down-Kalibrierung in der JetBlack-App machen (nach 10 Minuten Einfahren).</p>
     <h2>Pulsgurt</h2>
     <p class="small muted">Optional. Falls dein Gurt schon über die Bluetooth-Bridge des Victory läuft, kommt der Puls auch so an.</p>
     <div class="row gap"><button id="btnHr" class="btn ghost">Pulsgurt verbinden</button><span id="hrText" class="muted small"></span></div>
