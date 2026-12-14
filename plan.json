@@ -4,10 +4,10 @@
  "source": "Comeback Coach – Wochenplan",
  "week": "2026-W51",
  "covers": [
-  "2026-12-07",
+  "2026-12-14",
   "2026-12-20"
  ],
- "updated": "2026-12-13T09:39:37",
+ "updated": "2026-12-14T17:20:08",
  "workouts": [
   {
    "id": "plan-2026-12-07",
@@ -145,22 +145,22 @@
   {
    "id": "plan-2026-12-14",
    "date": "2026-12-14",
-   "rev": 20261213093937,
-   "name": "Mo 14.12. · 45 min Grundlage",
-   "note": "Z2, 65–80 W ERG, Puls ≤ 130 (max. 137)",
+   "rev": 20261214172008,
+   "name": "Mo 14.12. · 45 min Grundlage (leicht reduziert)",
+   "note": "Z2, 65–75 W ERG, Puls ≤ 128 (max. 135)",
    "unit": "watts",
    "steps": [
     {
      "type": "ramp",
      "duration": 480,
      "from": 65,
-     "to": 75,
+     "to": 72,
      "label": "Einfahren"
     },
     {
      "type": "steady",
      "duration": 1920,
-     "power": 80,
+     "power": 75,
      "label": "Grundlage"
     },
     {
