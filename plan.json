@@ -7,7 +7,7 @@
   "2026-12-14",
   "2026-12-20"
  ],
- "updated": "2026-12-14T17:20:08",
+ "updated": "2026-12-16T17:17:51",
  "workouts": [
   {
    "id": "plan-2026-12-07",
@@ -174,9 +174,9 @@
   {
    "id": "plan-2026-12-16",
    "date": "2026-12-16",
-   "rev": 20261213093937,
-   "name": "Mi 16.12. · 50 min Grundlage mit 85 W",
-   "note": "Z2, 75–85 W ERG, Puls ≤ 132 (max. 137)",
+   "rev": 20261216171750,
+   "name": "Mi 16.12. · 50 min Grundlage mit 80 W",
+   "note": "Z2, 75–80 W ERG, Puls ≤ 130 (max. 135)",
    "unit": "watts",
    "steps": [
     {
@@ -188,20 +188,14 @@
     },
     {
      "type": "steady",
-     "duration": 900,
+     "duration": 1800,
      "power": 80,
      "label": "Grundlage"
     },
     {
      "type": "steady",
-     "duration": 900,
-     "power": 85,
-     "label": "Grundlage+"
-    },
-    {
-     "type": "steady",
      "duration": 420,
-     "power": 80,
+     "power": 75,
      "label": "Grundlage"
     },
     {
