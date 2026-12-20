@@ -2,12 +2,12 @@
  "format": "erg-plan",
  "version": 1,
  "source": "Comeback Coach – Wochenplan",
- "week": "2026-W51",
+ "week": "2026-W52",
  "covers": [
   "2026-12-14",
-  "2026-12-20"
+  "2026-12-27"
  ],
- "updated": "2026-12-16T17:17:51",
+ "updated": "2026-12-20T15:29:46",
  "workouts": [
   {
    "id": "plan-2026-12-07",
@@ -285,6 +285,183 @@
      "type": "steady",
      "duration": 900,
      "power": 80,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
+    }
+   ]
+  },
+  {
+   "id": "plan-2026-12-21",
+   "date": "2026-12-21",
+   "rev": 20261220152946,
+   "name": "Mo 21.12. · 50 min Grundlage",
+   "note": "Z2, 78–82 W ERG, Puls ≤ 130 (max. 135)",
+   "unit": "watts",
+   "steps": [
+    {
+     "type": "ramp",
+     "duration": 480,
+     "from": 65,
+     "to": 78,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 1800,
+     "power": 82,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 420,
+     "power": 78,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
+    }
+   ]
+  },
+  {
+   "id": "plan-2026-12-23",
+   "date": "2026-12-23",
+   "rev": 20261220152946,
+   "name": "Mi 23.12. · 50 min Z2 mit 6 × 1 min zügig (105 W)",
+   "note": "Z2 72–80 W, Intervalle 105 W, Puls ≤ 130 bzw. < 140 in den Intervallen",
+   "unit": "watts",
+   "steps": [
+    {
+     "type": "ramp",
+     "duration": 600,
+     "from": 65,
+     "to": 78,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 105,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 72,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 105,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 72,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 105,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 72,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 105,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 72,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 105,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 72,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 60,
+     "power": 105,
+     "label": "Zügig"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 72,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 660,
+     "power": 80,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
+    }
+   ]
+  },
+  {
+   "id": "plan-2026-12-25",
+   "date": "2026-12-25",
+   "rev": 20261220152946,
+   "name": "Fr 25.12. · 55 min Grundlage",
+   "note": "Z2, 78–85 W ERG, Puls ≤ 130 (max. 135)",
+   "unit": "watts",
+   "steps": [
+    {
+     "type": "ramp",
+     "duration": 480,
+     "from": 65,
+     "to": 78,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 1200,
+     "power": 80,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 900,
+     "power": 85,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 420,
+     "power": 78,
      "label": "Grundlage"
     },
     {
