@@ -7,36 +7,8 @@
   "2026-12-21",
   "2026-12-27"
  ],
- "updated": "2026-12-21T18:27:02",
+ "updated": "2026-12-22T17:20:09",
  "workouts": [
-  {
-   "id": "plan-2026-12-07",
-   "date": "2026-12-07",
-   "rev": 20261207202233,
-   "name": "Mo 07.12. · 35 min Grundlage",
-   "note": "Z1–Z2, 60–70 W ERG, Puls < 125",
-   "unit": "watts",
-   "steps": [
-    {
-     "type": "steady",
-     "duration": 300,
-     "power": 60,
-     "label": "Einfahren"
-    },
-    {
-     "type": "steady",
-     "duration": 1500,
-     "power": 70,
-     "label": "Grundlage"
-    },
-    {
-     "type": "steady",
-     "duration": 300,
-     "power": 60,
-     "label": "Ausfahren"
-    }
-   ]
-  },
   {
    "id": "plan-2026-12-09",
    "date": "2026-12-09",
