@@ -7,36 +7,8 @@
   "2026-12-21",
   "2026-12-27"
  ],
- "updated": "2026-12-23T19:52:23",
+ "updated": "2026-12-24T14:52:34",
  "workouts": [
-  {
-   "id": "plan-2026-12-09",
-   "date": "2026-12-09",
-   "rev": 20261207202233,
-   "name": "Mi 09.12. · 45 min Grundlage",
-   "note": "Z2, 65–80 W ERG, Puls ≤ 130 (max. 137)",
-   "unit": "watts",
-   "steps": [
-    {
-     "type": "steady",
-     "duration": 480,
-     "power": 65,
-     "label": "Einfahren"
-    },
-    {
-     "type": "steady",
-     "duration": 1920,
-     "power": 80,
-     "label": "Grundlage"
-    },
-    {
-     "type": "steady",
-     "duration": 300,
-     "power": 60,
-     "label": "Ausfahren"
-    }
-   ]
-  },
   {
    "id": "plan-2026-12-12",
    "date": "2026-12-12",
