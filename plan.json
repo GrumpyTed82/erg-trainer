@@ -7,85 +7,8 @@
   "2026-12-21",
   "2026-12-27"
  ],
- "updated": "2026-12-24T14:52:34",
+ "updated": "2026-12-27T10:15:43",
  "workouts": [
-  {
-   "id": "plan-2026-12-12",
-   "date": "2026-12-12",
-   "rev": 20261212095113,
-   "name": "Sa 12.12. · 45 min Z2 mit 4 × 1 min zügig (95 W)",
-   "note": "Z2 65–80 W, Intervalle 95 W, Puls ≤ 130 bzw. < 140 in den Intervallen",
-   "unit": "watts",
-   "steps": [
-    {
-     "type": "ramp",
-     "duration": 600,
-     "from": 65,
-     "to": 75,
-     "label": "Einfahren"
-    },
-    {
-     "type": "steady",
-     "duration": 60,
-     "power": 95,
-     "label": "Zügig"
-    },
-    {
-     "type": "steady",
-     "duration": 180,
-     "power": 70,
-     "label": "Locker"
-    },
-    {
-     "type": "steady",
-     "duration": 60,
-     "power": 95,
-     "label": "Zügig"
-    },
-    {
-     "type": "steady",
-     "duration": 180,
-     "power": 70,
-     "label": "Locker"
-    },
-    {
-     "type": "steady",
-     "duration": 60,
-     "power": 95,
-     "label": "Zügig"
-    },
-    {
-     "type": "steady",
-     "duration": 180,
-     "power": 70,
-     "label": "Locker"
-    },
-    {
-     "type": "steady",
-     "duration": 60,
-     "power": 95,
-     "label": "Zügig"
-    },
-    {
-     "type": "steady",
-     "duration": 180,
-     "power": 70,
-     "label": "Locker"
-    },
-    {
-     "type": "steady",
-     "duration": 840,
-     "power": 80,
-     "label": "Grundlage"
-    },
-    {
-     "type": "steady",
-     "duration": 300,
-     "power": 60,
-     "label": "Ausfahren"
-    }
-   ]
-  },
   {
    "id": "plan-2026-12-14",
    "date": "2026-12-14",
