@@ -7,37 +7,8 @@
   "2026-12-28",
   "2027-01-03"
  ],
- "updated": "2026-12-28T18:27:36",
+ "updated": "2026-12-29T17:39:56",
  "workouts": [
-  {
-   "id": "plan-2026-12-14",
-   "date": "2026-12-14",
-   "rev": 20261214172008,
-   "name": "Mo 14.12. · 45 min Grundlage (leicht reduziert)",
-   "note": "Z2, 65–75 W ERG, Puls ≤ 128 (max. 135)",
-   "unit": "watts",
-   "steps": [
-    {
-     "type": "ramp",
-     "duration": 480,
-     "from": 65,
-     "to": 72,
-     "label": "Einfahren"
-    },
-    {
-     "type": "steady",
-     "duration": 1920,
-     "power": 75,
-     "label": "Grundlage"
-    },
-    {
-     "type": "steady",
-     "duration": 300,
-     "power": 60,
-     "label": "Ausfahren"
-    }
-   ]
-  },
   {
    "id": "plan-2026-12-16",
    "date": "2026-12-16",
@@ -388,9 +359,109 @@
   {
    "id": "plan-2026-12-30",
    "date": "2026-12-30",
-   "rev": 20261228182735,
-   "name": "Mi 30.12. · 45 min Grundlage (locker vor CrossFit)",
-   "note": "Z2, 82 W ERG, Puls ≤ 130",
+   "rev": 20261229173955,
+   "name": "Mi 30.12. · 55 min Z2 mit 5 × 2 min zügig (110 W)",
+   "note": "Z2 + zügig, 110 W (74 % FTP), Puls ≤ 137",
+   "unit": "watts",
+   "steps": [
+    {
+     "type": "steady",
+     "duration": 200,
+     "power": 65,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 200,
+     "power": 72,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 200,
+     "power": 78,
+     "label": "Einfahren"
+    },
+    {
+     "type": "steady",
+     "duration": 120,
+     "power": 110,
+     "label": "Zügig 1"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 75,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 120,
+     "power": 110,
+     "label": "Zügig 2"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 75,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 120,
+     "power": 110,
+     "label": "Zügig 3"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 75,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 120,
+     "power": 110,
+     "label": "Zügig 4"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 75,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 120,
+     "power": 110,
+     "label": "Zügig 5"
+    },
+    {
+     "type": "steady",
+     "duration": 180,
+     "power": 75,
+     "label": "Locker"
+    },
+    {
+     "type": "steady",
+     "duration": 900,
+     "power": 82,
+     "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 300,
+     "power": 60,
+     "label": "Ausfahren"
+    }
+   ]
+  },
+  {
+   "id": "plan-2027-01-01",
+   "date": "2027-01-01",
+   "rev": 20261229173955,
+   "name": "Fr 01.01. · 60 min Grundlage",
+   "note": "Z2, 88 W ERG (59 % FTP), Puls ≤ 130",
    "unit": "watts",
    "steps": [
     {
@@ -413,9 +484,15 @@
     },
     {
      "type": "steady",
-     "duration": 1860,
-     "power": 82,
+     "duration": 2400,
+     "power": 88,
      "label": "Grundlage"
+    },
+    {
+     "type": "steady",
+     "duration": 360,
+     "power": 80,
+     "label": "Locker"
     },
     {
      "type": "steady",
